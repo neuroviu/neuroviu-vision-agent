@@ -6,10 +6,13 @@ OpenCV 5 perception -> observation -> decision -> action loop.
 """
 
 from pathlib import Path
+import sys
 import cv2
 
 
-IMAGE_PATH = Path("test_images/participant.jpg")
+IMAGE_PATH = Path(
+    sys.argv[1] if len(sys.argv) > 1 else "test_images/participant.jpg"
+)
 MODEL_PATH = Path("models/face_detection_yunet.onnx")
 
 

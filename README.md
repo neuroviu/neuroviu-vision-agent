@@ -57,3 +57,11 @@ Action
 Position confirmed
 ↓
 AWS DynamoDB trace
+
+---
+
+## Architecture
+
+The diagram below shows the complete NeuroViu Vision Agent closed-loop workflow: OpenCV 5 converts visual input into structured evidence, the agent uses that evidence to decide and act, new visual evidence can change the decision, and AWS DynamoDB records the resulting trace.
+
+![NeuroViu Vision Agent Architecture](assets/neuroviu-vision-agent-architecture.png)

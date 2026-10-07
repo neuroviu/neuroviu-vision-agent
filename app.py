@@ -280,9 +280,7 @@ def save_trace_to_aws(first_result, second_result):
 
     dynamodb = boto3.resource(
         "dynamodb",
-        region_name=str(st.secrets["aws"]["region"]),
-        aws_access_key_id=str(st.secrets["aws"]["access_key_id"]),
-        aws_secret_access_key=str(st.secrets["aws"]["secret_access_key"]),
+        region_name="us-east-2",
     )
 
     st.write("AWS DEBUG: DynamoDB resource created successfully")

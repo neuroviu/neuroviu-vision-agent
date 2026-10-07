@@ -279,12 +279,12 @@ def save_trace_to_aws(first_result, second_result):
     """
 
     dynamodb = boto3.resource(
-    "dynamodb",
-    region_name=st.secrets["aws"]["region"],
-    aws_access_key_id=st.secrets["aws"]["access_key_id"],
-    aws_secret_access_key=st.secrets["aws"]["secret_access_key"],
-)
-
+        "dynamodb",
+        region_name=st.secrets["aws"]["region"],
+        aws_access_key_id=st.secrets["aws"]["access_key_id"],
+        aws_secret_access_key=st.secrets["aws"]["secret_access_key"],
+    )
+    
     table = dynamodb.Table(TABLE_NAME)
 
     trace_id = str(uuid.uuid4())
@@ -363,6 +363,21 @@ st.divider()
 # FIRST OBSERVATION
 # ---------------------------------
 
+st.subheader("🧪 Judge Demo")
+
+demo_mode = st.checkbox(
+    "Use built-in competition demo images",
+    help=(
+        "Runs the predefined LEFT → CENTER demonstration "
+        "without requiring access to the private repository."
+    ),
+)
+
+if demo_mode:
+    st.info(
+        "Built-in demo enabled. The first observation uses "
+        "participant_left.jpg and the follow-up uses participant.jpg."
+    )
 uploaded_file = st.file_uploader(
     "Step 1 — Upload the initial visual observation",
     type=["jpg", "jpeg", "png"],
@@ -370,9 +385,12 @@ uploaded_file = st.file_uploader(
 )
 
 
-if uploaded_file is not None:
+if demo_mode or uploaded_file is not None:
 
-    image = decode_uploaded_image(uploaded_file)
+    if demo_mode:
+        image = cv2.imread("test_images/participant_left.jpg")
+    else:
+        image = decode_uploaded_image(uploaded_file)
 
     if image is None:
 
@@ -415,40 +433,43 @@ if uploaded_file is not None:
 
     if first_result["decision"] == "REPOSITION":
 
-        st.info(
-            "The visual evidence requires another observation. "
-            "Follow the requested action, then provide a new image."
-        )
-
-        second_file = st.file_uploader(
-            "Step 2 — Upload the follow-up observation",
-            type=["jpg", "jpeg", "png"],
-            key="followup_observation",
-        )
-
-        if second_file is None:
-
-            st.write(
-                "**4. Re-observe:** Waiting for new visual evidence..."
+            st.info(
+                "The visual evidence requires another observation. "
+                "Follow the requested action, then provide a new image."
             )
 
-        else:
+            second_file = st.file_uploader(
+                "Step 2 — Upload the follow-up observation",
+                type=["jpg", "jpeg", "png"],
+                key="followup_observation",
+            )
 
-            second_image = decode_uploaded_image(second_file)
+            if demo_mode or second_file is not None:
 
-            if second_image is None:
-
-                st.error(
-                    "Unable to read the follow-up image."
+                st.write(
+                    "**4. Re-observe:** Analyzing new visual evidence..."
                 )
 
-            else:
+                if demo_mode:
+                    second_image = cv2.imread(
+                        "test_images/participant.jpg"
+                    )
+                else:
+                    second_image = decode_uploaded_image(second_file)
 
-                second_result = analyze_image(
-                    second_image
-                )
+                if second_image is None:
 
-                st.divider()
+                    st.error(
+                        "Unable to read the follow-up image."
+                    )
+
+                else:
+
+                    second_result = analyze_image(
+                        second_image
+                    )
+
+                    st.divider()
 
                 show_result(
                     second_image,

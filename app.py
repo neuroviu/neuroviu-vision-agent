@@ -279,9 +279,11 @@ def save_trace_to_aws(first_result, second_result):
     """
 
     dynamodb = boto3.resource(
-        "dynamodb",
-        region_name=AWS_REGION,
-    )
+    "dynamodb",
+    region_name=st.secrets["aws"]["region"],
+    aws_access_key_id=st.secrets["aws"]["access_key_id"],
+    aws_secret_access_key=st.secrets["aws"]["secret_access_key"],
+)
 
     table = dynamodb.Table(TABLE_NAME)
 

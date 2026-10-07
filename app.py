@@ -283,8 +283,6 @@ def save_trace_to_aws(first_result, second_result):
         region_name="us-east-2",
     )
 
-    st.write("AWS DEBUG: DynamoDB resource created successfully")
-
     table = dynamodb.Table(TABLE_NAME)
 
     trace_id = str(uuid.uuid4())

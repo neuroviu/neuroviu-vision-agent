@@ -285,6 +285,8 @@ def save_trace_to_aws(first_result, second_result):
         aws_secret_access_key=str(st.secrets["aws"]["secret_access_key"]),
     )
 
+    st.write("AWS DEBUG: DynamoDB resource created successfully")
+
     table = dynamodb.Table(TABLE_NAME)
 
     trace_id = str(uuid.uuid4())

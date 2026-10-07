@@ -594,14 +594,17 @@ if demo_mode or uploaded_file is not None:
                         "Uploaded images were not stored."
                     )
 
-                except Exception as error:
+                 except Exception as error:
+
+                    import traceback
 
                     st.error(
                         f"AWS trace logging failed: {error}"
                     )
 
-                    st.caption(
-                        str(error)
+                    st.code(
+                        traceback.format_exc(),
+                        language="text",
                     )
 
     else:

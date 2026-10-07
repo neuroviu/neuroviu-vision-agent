@@ -284,7 +284,7 @@ def save_trace_to_aws(first_result, second_result):
         aws_access_key_id=st.secrets["aws"]["access_key_id"],
         aws_secret_access_key=st.secrets["aws"]["secret_access_key"],
     )
-    
+
     table = dynamodb.Table(TABLE_NAME)
 
     trace_id = str(uuid.uuid4())
@@ -597,7 +597,7 @@ if demo_mode or uploaded_file is not None:
                 except Exception as error:
 
                     st.error(
-                        "AWS trace logging failed."
+                        f"AWS trace logging failed: {error}"
                     )
 
                     st.caption(

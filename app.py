@@ -542,12 +542,19 @@ if demo_mode or uploaded_file is not None:
 
                 try:
 
-                    trace_signature = (
-                        f'{uploaded_file.name}-'
-                        f'{second_file.name}-'
-                        f'{first_result["observation"]}-'
-                        f'{second_result["observation"]}'
-                    )
+                    if demo_mode:
+                        trace_signature = (
+                            f'judge-demo-'
+                            f'{first_result["observation"]}-'
+                            f'{second_result["observation"]}'
+                        )
+                    else:
+                        trace_signature = (
+                            f'{uploaded_file.name}-'
+                            f'{second_file.name}-'
+                            f'{first_result["observation"]}-'
+                            f'{second_result["observation"]}'
+                        )
 
                     if (
                         st.session_state.get(

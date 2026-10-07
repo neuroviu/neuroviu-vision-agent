@@ -1,10 +1,15 @@
 import streamlit as st
 import cv2
 import numpy as np
+import boto3
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 
 MODEL_PATH = Path("models/face_detection_yunet.onnx")
+TABLE_NAME = "NeuroViuVisionAgentTraces"
+AWS_REGION = "us-east-2"
 
 
 def analyze_image(image):
@@ -152,7 +157,6 @@ def draw_vision_overlay(image, face_box, observation):
             int(value) for value in face_box
         ]
 
-        # Face bounding box
         cv2.rectangle(
             overlay,
             (x, y),
@@ -161,7 +165,6 @@ def draw_vision_overlay(image, face_box, observation):
             3,
         )
 
-        # Face center
         center_x = int(x + face_width / 2)
         center_y = int(y + face_height / 2)
 
@@ -173,7 +176,6 @@ def draw_vision_overlay(image, face_box, observation):
             -1,
         )
 
-        # Observation label
         cv2.putText(
             overlay,
             f"DETECTED: {observation}",
@@ -268,6 +270,66 @@ def show_result(image, result, title):
             )
 
 
+def save_trace_to_aws(first_result, second_result):
+    """
+    Save the completed agent trace to AWS DynamoDB.
+
+    Only structured agent metadata is stored.
+    Uploaded images are not stored in DynamoDB.
+    """
+
+    dynamodb = boto3.resource(
+        "dynamodb",
+        region_name=AWS_REGION,
+    )
+
+    table = dynamodb.Table(TABLE_NAME)
+
+    trace_id = str(uuid.uuid4())
+
+    timestamp = datetime.now(
+        timezone.utc
+    ).isoformat()
+
+    first_confidence = (
+        str(round(first_result["confidence"], 4))
+        if first_result["confidence"] is not None
+        else "N/A"
+    )
+
+    second_confidence = (
+        str(round(second_result["confidence"], 4))
+        if second_result["confidence"] is not None
+        else "N/A"
+    )
+
+    loop_completed = (
+        second_result["decision"] == "CONTINUE"
+    )
+
+    item = {
+        "trace_id": trace_id,
+        "timestamp": timestamp,
+        "observation_1": first_result["observation"],
+        "decision_1": first_result["decision"],
+        "action_1": first_result["action"],
+        "confidence_1": first_confidence,
+        "observation_2": second_result["observation"],
+        "decision_2": second_result["decision"],
+        "action_2": second_result["action"],
+        "confidence_2": second_confidence,
+        "loop_completed": loop_completed,
+        "system": "NeuroViu Vision Agent",
+        "vision_engine": "OpenCV 5",
+    }
+
+    table.put_item(
+        Item=item
+    )
+
+    return trace_id
+
+
 # ---------------------------------
 # PAGE
 # ---------------------------------
@@ -287,7 +349,8 @@ st.caption(
 
 st.markdown(
     """
-    **OpenCV 5 → Perception → Observation → Agent Decision → Adaptive Action → Re-observation**
+    **OpenCV 5 → Perception → Observation → Agent Decision →
+    Adaptive Action → Re-observation → AWS Trace**
     """
 )
 
@@ -325,7 +388,7 @@ if uploaded_file is not None:
     st.divider()
 
     # ---------------------------------
-    # AGENT TRACE
+    # AGENT LOOP
     # ---------------------------------
 
     st.subheader("🔄 Agent Loop")
@@ -444,6 +507,80 @@ if uploaded_file is not None:
                         "The agent would request another observation."
                     )
 
+                # ---------------------------------
+                # AWS DYNAMODB TRACE
+                # ---------------------------------
+
+                st.divider()
+
+                st.subheader(
+                    "☁️ AWS Agent Trace"
+                )
+
+                try:
+
+                    trace_signature = (
+                        f'{uploaded_file.name}-'
+                        f'{second_file.name}-'
+                        f'{first_result["observation"]}-'
+                        f'{second_result["observation"]}'
+                    )
+
+                    if (
+                        st.session_state.get(
+                            "saved_trace_signature"
+                        )
+                        != trace_signature
+                    ):
+
+                        trace_id = save_trace_to_aws(
+                            first_result,
+                            second_result,
+                        )
+
+                        st.session_state[
+                            "saved_trace_signature"
+                        ] = trace_signature
+
+                        st.session_state[
+                            "last_trace_id"
+                        ] = trace_id
+
+                    else:
+
+                        trace_id = st.session_state.get(
+                            "last_trace_id"
+                        )
+
+                    st.success(
+                        "☁️ Agent trace saved to "
+                        "AWS DynamoDB"
+                    )
+
+                    if trace_id:
+
+                        st.code(
+                            trace_id,
+                            language=None,
+                        )
+
+                    st.caption(
+                        "Structured observations, decisions, "
+                        "actions, confidence values, and loop "
+                        "outcome were logged to AWS. "
+                        "Uploaded images were not stored."
+                    )
+
+                except Exception as error:
+
+                    st.error(
+                        "AWS trace logging failed."
+                    )
+
+                    st.caption(
+                        str(error)
+                    )
+
     else:
 
         st.success(
@@ -460,6 +597,7 @@ st.divider()
 
 st.caption(
     "NeuroViu Vision Agent • Research prototype • "
+    "OpenCV 5 + AWS • "
     "Visual observations guide agent actions • "
     "Not a diagnostic system"
 )

@@ -44,3 +44,17 @@ cv2.imwrite("test_images/participant_right.jpg", right_image)
 print("Created:")
 print("test_images/participant_left.jpg")
 print("test_images/participant_right.jpg")
+
+# Create a no-face test image
+blank_image = np.full(
+    (600, 800, 3),
+    255,
+    dtype=np.uint8,
+)
+
+cv2.imwrite(
+    "test_images/no_face.jpg",
+    blank_image,
+)
+
+print("Created test_images/no_face.jpg")
